@@ -9,7 +9,7 @@ const {
 const players = require('../lib/players');
 const panel = require('../lib/panel');
 const store = require('../lib/store');
-const {addToQueue, NotInVoiceError} = require('../lib/playback');
+const {addToQueue, joinMember, NotInVoiceError} = require('../lib/playback');
 const {replyTemp} = require('../lib/util');
 
 module.exports = {
@@ -55,7 +55,6 @@ module.exports = {
           player.queue[pos] && player.queue[pos].id === id
             ? player.queue[pos]
             : player.queue.find((t) => t.id === id);
-        if (track) player.queue.splice(player.queue.indexOf(track), 1);
       } else if (player && source === 'p') {
         track =
           player.played[pos] && player.played[pos].id === id
@@ -65,10 +64,16 @@ module.exports = {
 
       await interaction.deferUpdate().catch(() => {
       });
-      if (!(track && player && player.playTrackNow(track))) {
+      if (!track) {
         await panel.refreshGuild(interaction.client, interaction.guildId).catch(() => {
         });
+        return;
       }
+      if (!(await joinVoice(interaction))) return;
+      if (source === 'q' && player.queue.includes(track)) {
+        player.queue.splice(player.queue.indexOf(track), 1);
+      }
+      player.playTrackNow(track);
       return;
     }
 
@@ -139,9 +144,11 @@ async function handleButton(interaction) {
   const player = players.get(interaction.guildId);
 
   if (action === 'back') {
-    if (player && player.previous()) return interaction.deferUpdate().catch(() => {
+    if (!player || !player.played.length) return replyTemp(interaction, '⚠️ No previous song.');
+    await interaction.deferUpdate().catch(() => {
     });
-    return replyTemp(interaction, '⚠️ No previous song.');
+    if (await joinVoice(interaction)) player.previous();
+    return;
   }
 
   if (!player || !player.current) {
@@ -171,6 +178,21 @@ async function handleButton(interaction) {
 
   await interaction.deferUpdate().catch(() => {
   });
+}
+
+async function joinVoice(interaction) {
+  try {
+    return joinMember({
+      guild: interaction.guild,
+      client: interaction.client,
+      member: interaction.member,
+    });
+  } catch (err) {
+    if (!(err instanceof NotInVoiceError)) throw err;
+    await interaction.followUp({content: `⚠️ ${err.message}`, flags: MessageFlags.Ephemeral}).catch(() => {
+    });
+    return null;
+  }
 }
 
 async function handleAddModal(interaction) {
