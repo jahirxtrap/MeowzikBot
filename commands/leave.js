@@ -12,7 +12,7 @@ module.exports = {
     if (!player) {
       return replyTemp(interaction, '⚠️ I am not in a voice channel.');
     }
-    player.destroy();
+    player.destroy('/leave');
     return replyTemp(interaction, '👋 Left the voice channel.');
   },
 };
