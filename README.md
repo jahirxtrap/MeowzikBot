@@ -116,6 +116,11 @@ https://discord.com/oauth2/authorize?client_id=CLIENT_ID&permissions=2150722576&
   stay unused. `YTDLP_ARGS` appends extra flags to
   every yt-dlp call (proxies, extractor args), and `YTDLP_PATH` points at the
   binary when it isn't on PATH.
+- **Blocked address:** YouTube sometimes refuses a server address for a few minutes
+  with a 403, which shows up as *"Unable to download API page"* on searches and
+  playlists and as *"Requested format is not available"* on songs. The bot then
+  switches between the default address (IPv6 where the machine has it) and IPv4 and
+  retries the same request, staying on the one that answers.
 - **Never point yt-dlp at `YTDLP_COOKIES` by hand.** yt-dlp rewrites the cookie file
   it is given with whatever the server answered, and a run that hits the bot check
   comes back without the login cookies — a couple of those and the session is gone.
